@@ -1,0 +1,12 @@
+{
+  "name": "invoice-helper",
+  "interface": { "displayName": "invoice-helper" },
+  "plugins": [
+    {
+      "name": "invoice-helper",
+      "source": { "source": "local", "path": "./plugins/invoice-helper" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}
