@@ -3,7 +3,7 @@ import logging
 import sys
 from pathlib import Path
 
-from . import InvoiceError
+from . import InvoiceError, page_view
 
 _WHEEL = Path(__file__).resolve().parent.parent / "vendor/pypdf-7.4.2-py3-none-any.whl"
 sys.path.insert(0, str(_WHEEL))
@@ -13,9 +13,11 @@ from pypdf import PdfReader, PdfWriter  # noqa: E402
 logging.getLogger("pypdf").setLevel(logging.ERROR)
 
 
-# 文字、図形、埋め込み画像を描く命令
-_VISIBLE_OPERATORS = {b"Tj", b"TJ", b"'", b'"', b"f", b"F", b"f*", b"S", b"s", b"B", b"B*", b"b", b"b*",
-                      b"sh", b"INLINE IMAGE"}
+# 画像の一部や全部を隠したり、色を変えたりする指定
+_MASK_KEYS = ("/SMask", "/Mask", "/ImageMask", "/Decode", "/OC")
+_DEVICE_SPACES = {"/DeviceGray": 1, "/DeviceRGB": 3}
+_COLOR_COUNTS = (1, 3)  # 4色の JPEG は、PDF と単体で色の扱いが違う
+_JPEG_FRAMES = (0xC0, 0xC1, 0xC2)  # 画像の大きさが書かれた区画
 
 
 def open_pdf(path):
@@ -32,8 +34,36 @@ def open_pdf(path):
         raise InvoiceError(f"PDF を読めません: {path}（{err}）") from err
 
 
+def _color_count(space):
+    """色の数。ふつうのスキャンで使わない色の指定なら None。"""
+    space = space.get_object()
+    if isinstance(space, list):
+        return space[1].get_object().get("/N") if len(space) == 2 and space[0] == "/ICCBased" else None
+    return _DEVICE_SPACES.get(space)
+
+
+def _jpeg_shape(data):
+    """(幅, 高さ, 色の数)。読めなければ None。"""
+    at = 2
+    while at + 9 < len(data) and data[at] == 0xFF:
+        if data[at + 1] in _JPEG_FRAMES:
+            return int.from_bytes(data[at + 7:at + 9], "big"), int.from_bytes(data[at + 5:at + 7], "big"), data[at + 9]
+        at += 2 + int.from_bytes(data[at + 2:at + 4], "big")
+    return None
+
+
+def _is_plain_jpeg(image):
+    """PDF での見た目が、取り出した JPEG と同じになる画像か。"""
+    if image.get("/Filter") not in ("/DCTDecode", ["/DCTDecode"]) or any(k in image for k in _MASK_KEYS):
+        return False
+    colors = _color_count(image["/ColorSpace"])
+    if colors not in _COLOR_COUNTS or image["/BitsPerComponent"] != 8:
+        return False
+    return _jpeg_shape(image._data) == (image["/Width"], image["/Height"], colors)
+
+
 def _page_jpegs(page):
-    """{名前: 画像}。JPEG 以外の画像が1つでもあれば None。"""
+    """{名前: 画像}。そのまま取り出せない画像が1つでもあれば None。"""
     resources = page.get("/Resources")
     xobjects = resources.get_object().get("/XObject") if resources else None
     found = {}
@@ -43,11 +73,21 @@ def _page_jpegs(page):
             return None
         if obj.get("/Subtype") != "/Image":
             continue
-        filters = obj.get("/Filter")
-        if filters not in ("/DCTDecode", ["/DCTDecode"]):
+        if not _is_plain_jpeg(obj):
             return None
         found[name] = bytes(obj._data)
     return found
+
+
+def _entries(resources, key):
+    found = resources.get(key)
+    return found.get_object() if found is not None else {}
+
+
+def _visible_box(page):
+    media, crop = page.mediabox, page.cropbox
+    return (float(max(media.left, crop.left)), float(max(media.bottom, crop.bottom)),
+            float(min(media.right, crop.right)), float(min(media.top, crop.top)))
 
 
 def single_jpeg(page):
@@ -60,10 +100,11 @@ def single_jpeg(page):
         if not jpegs or len(jpegs) != 1 or page.get("/Annots"):
             return None
         contents = page.get_contents()
-        operations = contents.operations if contents is not None else []
-        drawn = [args[0] for args, op in operations if op == b"Do"]
-        others = {op for _, op in operations} & _VISIBLE_OPERATORS
-        return None if others or drawn != list(jpegs) else next(iter(jpegs.values()))
+        resources = page["/Resources"].get_object()
+        if contents is None or any(k.startswith("/Default") for k in _entries(resources, "/ColorSpace")):
+            return None
+        states = _entries(resources, "/ExtGState")
+        return jpegs.get(page_view.shown_image(contents.get_data(), _visible_box(page), states))
     except Exception:  # 壊れたページでは pypdf からさまざまな例外が出る
         return None
 

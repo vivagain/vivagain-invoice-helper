@@ -21,8 +21,18 @@ STAGING_PREFIX = ".invoice-"
 MAX_PAGES = 500
 
 
+def _escaped(value):
+    """UTF-8 で表せない文字を、\\udcff のような表記にする。"""
+    return str(value).encode("utf-8", "backslashreplace").decode("utf-8")
+
+
+def _one_line(value):
+    """改行、端末の制御、表示の向きを変える文字を除く。"""
+    return "".join(c for c in str(value) if unicodedata.category(c) not in ("Cc", "Cf", "Cs", "Zl", "Zp"))
+
+
 def _natural(path):
-    return [int(s) if s.isdigit() else s.lower() for s in re.split(r"(\d+)", path.name)]
+    return [int(s) if s.isdecimal() else s.lower() for s in re.split(r"(\d+)", path.name)]
 
 
 def _find_pdfs(inputs):
@@ -36,7 +46,11 @@ def _find_pdfs(inputs):
             raise InvoiceError(f"ファイルがありません: {p}")
     if not found:
         raise InvoiceError("PDF がありません")
-    return sorted((p.resolve() for p in dict.fromkeys(found)), key=_natural)
+    pdfs = sorted((p.resolve() for p in dict.fromkeys(found)), key=_natural)
+    for p in pdfs:
+        if any("\ud800" <= c <= "\udfff" for c in str(p)):
+            raise InvoiceError(f"ファイルかフォルダの名前が文字化けしています。名前を変えてください: {p}")
+    return pdfs
 
 
 def _path_limit():
@@ -111,7 +125,7 @@ def scan(args):
     _write_json(work / RECORDS, {"records": [_blank_record(p) for p in pages], "skipped": []})
     print(f"PDF {len(inputs)}件、{len(pages)}ページ")
     for p in pages:
-        print(f"- {p['source']} p.{p['page']}: {(work / p['view']).resolve()}")
+        print(f"- {_one_line(p['source'])} p.{p['page']}: {(work / p['view']).resolve()}")
     print(f"記録先: {(work / RECORDS).resolve()}")
     return 0
 
@@ -125,9 +139,9 @@ def _load(work):
 
 
 def _plain(value):
-    """領収書から読んだ文字列を、Markdown や端末の制御として働かない形にする。"""
-    text = "".join(c for c in str(value) if unicodedata.category(c) not in ("Cc", "Cf", "Cs"))
-    return re.sub(r"([\\|\[\]!<>`])", r"\\\1", text)
+    """領収書から読んだ文字列を、Markdown のリンクや装飾、端末の制御として働かない形にする。"""
+    text = re.sub(r"([\\|\[\]!<>`&*~])", r"\\\1", _one_line(value))
+    return re.sub(r"(?i)(:)(?=//)|(\bwww)(?=\.)", lambda m: f"{m[0]}\\", text)
 
 
 def _cell(value):
@@ -222,8 +236,13 @@ def build(args):
     return 0
 
 
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        super().error(_one_line(_escaped(message)))
+
+
 def _parser():
-    parser = argparse.ArgumentParser(description="領収書 PDF から、経費精算、仕訳帳 CSV、分割 PDF を作る")
+    parser = _Parser(description="領収書 PDF から、経費精算、仕訳帳 CSV、分割 PDF を作る")
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("scan", help="PDF をページに分け、記録用の雛形を作る")
     p.add_argument("inputs", nargs="+", help="PDF またはフォルダ")
@@ -244,10 +263,10 @@ def _parser():
 def main(argv=None):
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
-            stream.reconfigure(encoding="utf-8")
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     args = _parser().parse_args(argv)
     try:
         return args.func(args)
     except (InvoiceError, OSError) as err:
-        print(f"エラー: {err}", file=sys.stderr)
+        print(f"エラー: {_one_line(_escaped(err))}", file=sys.stderr)
         return 2

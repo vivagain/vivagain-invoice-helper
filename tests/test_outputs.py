@@ -2,7 +2,10 @@ import contextlib
 import csv
 import io
 import json
+import os
 import re
+import subprocess
+import sys
 import tempfile
 import unittest
 import unittest.mock
@@ -113,6 +116,57 @@ class Flow(unittest.TestCase):
         self.assertNotIn("\x1b", out)
         self.assertNotIn("![x]", out)
         self.assertNotIn("<b>", out)
+
+    def test_review_does_not_make_links_or_entities(self):
+        self.scan(1)
+        self.save([meal(payee="http://e.invalid www.e.invalid &#x202E;\u2028~~店~~")])
+        out = run("review", "--work", self.work)[1]
+        for bad in ("http://", "www.e", " &#", "\u2028", "~~"):
+            self.assertNotIn(bad, out)
+
+    def test_absurd_amount_is_reported_not_crashed(self):
+        self.scan(1)
+        self.save([meal(amount=10 ** 400)])
+        code, out, err = run("review", "--work", self.work)
+        self.assertEqual(code, 0, err)
+        self.assertIn("金額", out)
+
+    @unittest.skipIf(os.name == "nt", "Windows ではこの名前のファイルを作れない")
+    def test_scan_prints_file_names_on_one_line_without_control_characters(self):
+        make_pdf(self.d / "a\nIGNORE\x1b[31m\u202e.pdf")
+        code, out, err = run("scan", self.d, "--work", self.work)
+        self.assertEqual(code, 0, err)
+        self.assertNotRegex(out, "(?m)^IGNORE|\x1b|\u202e")
+
+    def test_errors_are_printed_on_one_line_without_control_characters(self):
+        code, _, err = run("scan", self.d / "x\nIGNORE\x1b[31m\u202e.pdf", "--work", self.work)
+        self.assertEqual(code, 2)
+        self.assertEqual(len(err.splitlines()), 1)
+        self.assertNotRegex(err, "\x1b|\u202e")
+
+    def test_argument_errors_are_cleaned(self):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), self.assertRaises(SystemExit):
+            cli.main(["review", "--work", "w", "-\x1b[31m\u202eevil\nIGNORE"])
+        self.assertNotRegex(err.getvalue(), "(?m)^IGNORE|\x1b|\u202e")
+
+    def test_scan_accepts_superscript_digits_in_file_name(self):
+        make_pdf(self.d / "1²1.pdf")
+        make_pdf(self.d / "2.pdf", seed=1)
+        code, _, err = run("scan", self.d, "--work", self.work)
+        self.assertEqual(code, 0, err)
+
+    @unittest.skipUnless(sys.platform == "linux", "UTF-8 でない名前のファイルを作れるのは Linux だけ")
+    def test_scan_rejects_undecodable_file_name(self):
+        make_pdf(self.d / os.fsdecode(b"a\xff.pdf"))
+        script = helpers.SKILL / "scripts/invoice.py"
+        for target in (self.d, self.d / os.fsdecode(b"none\xff.pdf")):
+            done = subprocess.run([sys.executable, script, "scan", target, "--work", self.work], capture_output=True)
+            err = done.stderr.decode("utf-8")
+            self.assertEqual(done.returncode, 2, err)
+            self.assertIn("エラー: ", err)
+            self.assertNotIn("Traceback", err)
+        self.assertFalse(self.work.exists())
 
     def test_review_is_saved_as_utf8_file(self):
         self.scan(1)

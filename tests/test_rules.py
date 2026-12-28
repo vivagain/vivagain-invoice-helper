@@ -96,6 +96,26 @@ class Blockers(unittest.TestCase):
             self.assertBlocks(meal(payee=bad), "記号")
             self.assertBlocks(goods(summary=bad), "記号")
 
+    def test_formula_behind_control_character(self):
+        for bad in ("\x00=1", "\x01=1", "\x00 =1", "\x7f@SUM(1)", "\x85+1"):
+            with self.subTest(bad=bad):
+                self.assertBlocks(goods(summary=bad), "記号")
+                self.assertBlocks(goods(account=bad), "記号")
+
+    def test_control_characters_are_removed_from_csv_text(self):
+        self.assertEqual(rules.csv_text("見本\x00商店\t マウス\x1b"), "見本商店 マウス")
+
+    def test_values_of_only_control_characters_are_blank(self):
+        self.assertEqual(ev([meal(account="\x00")]).entries[0].account, "会議費")
+        self.assertIn("飲食代", ev([meal(summary="\x00")]).entries[0].summary)
+        self.assertBlocks(goods(summary="\x00"), "摘要")
+
+    def test_absurdly_large_numbers(self):
+        self.assertFalse(ev([meal(amount=rules.MAX_NUMBER, headcount=100_000)]).blockers)
+        for big in (rules.MAX_NUMBER + 1, 10 ** 400):
+            self.assertBlocks(meal(amount=big), "金額")
+            self.assertBlocks(meal(headcount=big), "人数")
+
     def test_malformed_values_do_not_crash(self):
         self.assertBlocks(meal(payee="店\ud800"), "CP932")
         self.assertBlocks(goods(payee="店\ud800"), "使えない文字")
