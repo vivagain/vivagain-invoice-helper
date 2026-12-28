@@ -1,0 +1,6 @@
+{
+  "name": "invoice-helper",
+  "version": "0.1.0",
+  "description": "領収書のスキャンPDFから、経費精算Excel、MoneyForward用CSV、分割PDFを作る",
+  "author": { "name": "VivaStack" }
+}
