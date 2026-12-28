@@ -10,6 +10,8 @@ MEETING, ENTERTAINMENT = "会議費", "接待交際費"
 KIND_ACCOUNTS = {"交通": "旅費交通費", "通信": "通信費", "健診": "福利厚生費", "物品": "消耗品費"}
 KINDS = (MEAL, *KIND_ACCOUNTS, "その他")
 MAX_MEETING_YEN_PER_HEAD = 10_000
+ESTIMATE_YEN_PER_HEAD = 5_000
+MIN_ESTIMATED_HEADCOUNT = 2
 ASSET_CHECK_YEN = 100_000
 MAX_FILENAME_BYTES = 240
 MAX_ACCOUNT_CHARS = 20
@@ -33,6 +35,7 @@ class Entry:
     attendees: str
     summary: str
     registration_number: str
+    headcount_estimated: bool = False
     filename: str = ""
 
     @property
@@ -111,6 +114,11 @@ def build_filename(no, date, account, payee, amount):
     return head + name + tail
 
 
+def estimate_headcount(amount):
+    """人数が分からない飲食の推定人数。端数は切り上げる。"""
+    return max(MIN_ESTIMATED_HEADCOUNT, -(-amount // ESTIMATE_YEN_PER_HEAD))
+
+
 def decide_account(rec, amount, headcount):
     override = _text(rec.get("account"))
     if override:
@@ -135,6 +143,9 @@ def build_summary(rec, payee, headcount):
 
 def _to_entry(rec):
     amount, headcount = _positive_int(rec.get("amount")), _positive_int(rec.get("headcount"))
+    estimated = rec.get("kind") == MEAL and rec.get("headcount") is None and amount is not None
+    if estimated:
+        headcount = estimate_headcount(amount)
     payee = _text(rec.get("payee"))
     return Entry(
         no=0,
@@ -148,6 +159,7 @@ def _to_entry(rec):
         attendees=_text(rec.get("attendees")),
         summary=build_summary(rec, payee, headcount),
         registration_number=re.sub(r"[\s-]", "", str(rec.get("registration_number") or "")),
+        headcount_estimated=estimated,
     )
 
 
@@ -164,8 +176,8 @@ def _record_blockers(rec, e):
     if kind not in KINDS:
         yield f"種類（kind）は {' / '.join(KINDS)} のどれかにしてください"
     if kind == MEAL:
-        if e.headcount is None:
-            yield "人数を確認してください"
+        if e.headcount is None and rec.get("headcount") is not None:
+            yield "人数が正の整数ではありません"
         if not isinstance(rec.get("client"), bool):
             yield "顧客対応かどうかを確認してください"
         if e.headcount == 1 and not override:
@@ -193,8 +205,6 @@ def _record_warnings(rec, e, today):
         yield "日付が未来です"
     if e.date and (today - e.date).days > 365:
         yield "日付が1年以上前です"
-    if e.account == ENTERTAINMENT and not e.attendees:
-        yield "接待交際費は参加者の氏名の記入が必要です（領収書への記入でも可）"
     if e.registration_number and not re.fullmatch(r"T\d{13}", e.registration_number):
         yield "登録番号が T と13桁の数字ではありません"
     yield from (_text(n) for n in rec.get("notes") or () if _text(n))

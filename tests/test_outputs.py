@@ -152,11 +152,28 @@ class Flow(unittest.TestCase):
 
     def test_build_refuses_open_items(self):
         self.scan(1)
-        self.save([meal(headcount=None)])
+        self.save([meal(client=None)])
         code, _, err = self.build()
         self.assertEqual(code, 1)
-        self.assertIn("人数", err)
+        self.assertIn("顧客対応", err)
         self.assertFalse(self.out.exists())
+
+    def test_estimated_headcount_is_marked_in_review_and_written(self):
+        self.scan(2)
+        self.save([meal(amount=12000, headcount=None, client=True), meal(pages=[2], amount=8000)])
+        code, text, err = run("review", "--work", self.work)
+        self.assertEqual(code, 0, err)
+        self.assertIn("| 3（推定） | 4,000円 |", text)
+        self.assertIn("| 2 | 4,000円 |", text)
+        self.assertIn("1人5,000円", text)
+        code, _, err = self.build()
+        self.assertEqual(code, 0, err)
+        self.assertRegex(self.sheet()[0], r'r="Z13"[^>]*><v>3</v>')
+
+    def test_review_has_no_estimate_note_when_all_given(self):
+        self.scan(1)
+        self.save([meal()])
+        self.assertNotIn("推定", run("review", "--work", self.work)[1])
 
     def test_build_refuses_existing_output(self):
         self.scan(1)

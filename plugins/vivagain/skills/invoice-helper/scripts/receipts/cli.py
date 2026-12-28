@@ -145,10 +145,14 @@ def review(args):
              "|--:|---|---|---|--:|--:|--:|---|---|---|"]
     for e in result.entries:
         per_head = f"{e.amount / e.headcount:,.0f}円" if e.amount and e.headcount else None
-        cells = [e.no, e.date, e.payee, e.account, e.headcount, per_head,
+        headcount = f"{e.headcount}（推定）" if e.headcount_estimated else e.headcount
+        cells = [e.no, e.date, e.payee, e.account, headcount, per_head,
                  f"{e.amount:,}円" if e.amount else None, e.summary, e.registration_number, e.where]
         lines.append(f"| {' | '.join(map(_cell, cells))} |")
     lines.append(f"\n{len(result.entries)}件、合計 {result.total:,}円")
+    if any(e.headcount_estimated for e in result.entries):
+        lines.append(f"\n（推定）の人数は、1人{rules.ESTIMATE_YEN_PER_HEAD:,}円、"
+                     f"最小{rules.MIN_ESTIMATED_HEADCOUNT}名で計算しています。実際と違うときは直してください")
     lines += _bullets("要確認: 決まるまで出力できません", result.blockers)
     lines += _bullets("注意", result.warnings)
     lines += _bullets("除外したページ", [f"{s.get('source')} p.{s.get('page')}: {s.get('reason')}" for s in skipped])
