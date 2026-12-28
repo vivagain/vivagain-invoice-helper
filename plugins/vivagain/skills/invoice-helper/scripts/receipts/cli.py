@@ -1,5 +1,6 @@
 """コマンドライン: scan → review → build"""
 import argparse
+import ctypes
 import datetime
 import hashlib
 import json
@@ -14,7 +15,9 @@ from pathlib import Path
 from . import InvoiceError, csv_out, pdf_io, rules, xlsx_out
 
 TEMPLATE = Path(__file__).resolve().parents[2] / "assets/経費精算_tpl.xlsx"
-PAGES, RECORDS = "pages.json", "records.json"
+PAGES, RECORDS, REVIEW = "pages.json", "records.json", "review.md"
+WINDOWS_MAX_PATH = 259
+STAGING_PREFIX = ".invoice-"
 MAX_PAGES = 500
 
 
@@ -36,6 +39,22 @@ def _find_pdfs(inputs):
     return sorted((p.resolve() for p in dict.fromkeys(found)), key=_natural)
 
 
+def _path_limit():
+    """パスの長さの上限。制限がなければ None。"""
+    if os.name != "nt" or ctypes.WinDLL("ntdll").RtlAreLongPathsEnabled() & 0xFF:
+        return None
+    return WINDOWS_MAX_PATH
+
+
+def _check_path_lengths(paths):
+    limit = _path_limit()
+    if limit is None:
+        return
+    over = max(len(str(p.resolve()).encode("utf-16-le")) // 2 for p in paths) - limit
+    if over > 0:
+        raise InvoiceError(f"パスが長すぎて、Windows では保存できません。{over}文字短い場所を指定してください")
+
+
 def _sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -46,7 +65,7 @@ def _write_json(path, data):
 
 def _read_json(path):
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError) as err:
         raise InvoiceError(f"{path} を読めません（{err}）") from err
     if not isinstance(data, dict):
@@ -74,6 +93,7 @@ def scan(args):
             raise InvoiceError(f"同じ名前の PDF が2つあります: {pdf.name}")
         inputs.append({"source": pdf.name, "path": str(pdf), "sha256": digest})
     view_dir = work / "pages"
+    _check_path_lengths([view_dir / "00_p000.jpg", work / RECORDS])
     view_dir.mkdir(parents=True, exist_ok=True)
     for i, item in enumerate(inputs, 1):
         reader = pdf_io.open_pdf(item["path"])
@@ -132,7 +152,10 @@ def review(args):
     lines += _bullets("要確認: 決まるまで出力できません", result.blockers)
     lines += _bullets("注意", result.warnings)
     lines += _bullets("除外したページ", [f"{s.get('source')} p.{s.get('page')}: {s.get('reason')}" for s in skipped])
-    print("\n".join(lines))
+    text = "\n".join(lines)
+    saved = Path(args.work) / REVIEW
+    saved.write_text(text + "\n", encoding="utf-8")
+    print(f"{text}\n\n{REVIEW}: {saved.resolve()}")
     return 0
 
 
@@ -172,9 +195,11 @@ def build(args):
     if out.exists():
         raise InvoiceError(f"出力先がすでにあります: {out}")
     _check_inputs(index)
+    staged = out.parent / f"{STAGING_PREFIX}{'x' * 8}" / "result" / "領収書"
+    _check_path_lengths([d / e.filename for d in (staged, out / "領収書") for e in result.entries])
     out.parent.mkdir(parents=True, exist_ok=True)
     stamp = f"{datetime.datetime.now():%Y%m%d_%H%M}"
-    staging = Path(tempfile.mkdtemp(prefix=".invoice-", dir=out.parent))
+    staging = Path(tempfile.mkdtemp(prefix=STAGING_PREFIX, dir=out.parent))
     try:
         folder = staging / "result"
         (folder / "領収書").mkdir(parents=True)

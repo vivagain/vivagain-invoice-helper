@@ -1,6 +1,6 @@
 {
   "name": "vivagain",
   "displayName": "Viva Gain",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "領収書のスキャンPDFから、経費精算Excel、MoneyForward用CSV、分割PDFを作る"
 }

@@ -114,6 +114,42 @@ class Flow(unittest.TestCase):
         self.assertNotIn("![x]", out)
         self.assertNotIn("<b>", out)
 
+    def test_review_is_saved_as_utf8_file(self):
+        self.scan(1)
+        self.save([meal()])
+        _, out, _ = run("review", "--work", self.work)
+        saved = (self.work / "review.md").read_text(encoding="utf-8")
+        self.assertIn("見本食堂 中央店", saved)
+        self.assertIn(saved.strip(), out)
+        self.assertIn("review.md", out)
+
+    def test_records_with_bom_are_accepted(self):
+        self.scan(1)
+        self.save([meal()])
+        path = self.work / "records.json"
+        path.write_bytes(b"\xef\xbb\xbf" + path.read_bytes())
+        self.assertEqual(self.build()[0], 0)
+
+    def test_too_long_output_path_is_reported_before_writing(self):
+        self.scan(1)
+        self.save([meal()])
+        self.out = self.d / "new" / "result"
+        with unittest.mock.patch.object(cli, "_path_limit", return_value=len(str(self.d)) + 40):
+            code, _, err = self.build()
+        self.assertEqual(code, 2)
+        self.assertIn("文字短い", err)
+        self.assertFalse(self.out.parent.exists())
+        with unittest.mock.patch.object(cli, "_path_limit", return_value=len(str(self.d.resolve())) + 200):
+            self.assertEqual(self.build()[0], 0)
+
+    def test_too_long_work_path_is_reported(self):
+        make_pdf(self.d / "a.pdf")
+        with unittest.mock.patch.object(cli, "_path_limit", return_value=10):
+            code, _, err = run("scan", self.d / "a.pdf", "--work", self.work)
+        self.assertEqual(code, 2)
+        self.assertIn("文字短い", err)
+        self.assertFalse(self.work.exists())
+
     def test_build_refuses_open_items(self):
         self.scan(1)
         self.save([meal(headcount=None)])
