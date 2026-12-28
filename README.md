@@ -87,4 +87,8 @@ python3 -m unittest discover -s tests
 
 スキルの本体は `plugins/vivagain/skills/invoice-helper/` の1か所です。版を上げるときは、`.claude-plugin`、`.codex-plugin`、`.antigravity-plugin` の3つの `plugin.json` をそろえてください。
 
-PDFの処理には、同梱の [pypdf](https://github.com/py-pdf/pypdf) 7.4.2(BSD-3-Clause)を使っています。
+## ライセンス
+
+[MIT](LICENSE) です。同梱の [pypdf](https://github.com/py-pdf/pypdf) 7.4.2は、PDFの処理に使っているもので、BSD-3-Clauseです([ライセンス文](plugins/vivagain/skills/invoice-helper/scripts/vendor/LICENSE-pypdf))。
+
+プラグインだけを入れた人にも届くよう、`plugins/vivagain/LICENSE` に同じものを置いています。
