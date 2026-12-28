@@ -6,7 +6,28 @@
 2. MoneyForward登録用の仕訳帳CSV
 3. 領収書ごとに分割したPDF(`No1_20261103_会議費_見本食堂中央店_5000円.pdf`)
 
-必要なものはPython 3.11以上だけです。仕様は [docs/requirements.md](docs/requirements.md) にあります。
+仕様は [docs/requirements.md](docs/requirements.md) にあります。
+
+## 必要なもの
+
+Python 3.11以上だけです。追加のライブラリは要りません。
+
+| 環境 | 確認方法 | ないとき |
+|---|---|---|
+| Linux、WSL、macOS | `python3 --version` | OSのパッケージ管理か [uv](https://docs.astral.sh/uv/) で入れる |
+| Windows | `python --version` か `py -3 --version` | [python.org](https://www.python.org/downloads/windows/) か `uv python install 3.13` で入れる |
+
+- **Windowsの `python` に注意:** Pythonがなくても、Microsoft Storeを開くだけの `python` があります。版が表示されなければ、Pythonは入っていません。uvで入れたPythonは、`python` で動かなくても、スキルが見つけて使います。
+- **入れたあと:** エージェントを起動し直してください。
+- **エージェント:** PCのファイルとPythonを直接使えるものが必要です。隔離された環境で動くアプリでは、使えないことがあります。
+
+### Windowsで困ったとき
+
+| 症状 | 原因と対処 |
+|---|---|
+| コマンドの実行を頼まれる | Pythonが見つかっていません。上の表で確かめ、エージェントを起動し直してください |
+| 店名が文字化けする | PowerShellの文字コードが原因です。「`work/review.md` を読み直して」と頼んでください |
+| 「パスが長すぎて」と出る | Windowsの260文字の制限です。出力先を `C:\invoice` のような短い場所にしてください |
 
 ## インストール
 

@@ -7,17 +7,43 @@ description: 領収書や請求書兼領収書をスキャンしたPDF（複数�
 
 画像を読むのはあなた、採番、科目の判定、出力、検証はスクリプトの仕事です。Excel、CSV、ファイル名を自分で組み立てないでください。
 
-`<skill>` は、この SKILL.md があるフォルダの絶対パスです。Python 3.11以上で動きます（Windows で `python3` がなければ `python`）。追加のインストールは要りません。
+`<skill>` は、この SKILL.md があるフォルダの絶対パスです。
+
+## 0. 環境を確かめる
+
+次を上から順に実行し、**`Python 3.11` 以上の版が表示された**最初のものを、以降の `<python>` に使います。
+
+| 試すコマンド | `<python>` |
+|---|---|
+| `python3 --version` | `python3` |
+| `python --version` | `python` |
+| `py -3 --version` | `py -3` |
+| `uv run --no-project --no-python-downloads --python ">=3.11" python --version` | `uv run --no-project --no-python-downloads --python ">=3.11" python` |
+
+Windows では、Python がなくても `python` というコマンドだけがあり、版を出さずに失敗したり、Microsoft Store を開いたりします。版が表示されなければ、次を試します。追加のライブラリは要りません。
+
+どれも使えなければ、先へ進まずに、見つかった版と、Python 3.11以上が必要なことを伝えます。勝手にインストールしません。隔離された環境で動いていて、利用者の Python や PDF が見えないときも、そのことを伝え、PC 上で直接動くエージェント（Claude Code など）で使うよう勧めます。コマンドを利用者に渡して、代わりに実行してもらうことはしません。画像の読み取りと確認が間に入るため、うまくいかないからです。
+
+### Windows で気を付けること
+
+- スクリプトの出力を、PowerShell のパイプ（`|`）やファイル（`>`）に渡しません。日本語が文字化けします。
+- 表示が文字化けしたら、その店名や金額は使わず、`work/review.md`、`work/pages.json`、`work/records.json`（どれも UTF-8）をファイルとして読みます。
+- `records.json` は、ファイル編集の機能で UTF-8 のまま書きます。PowerShell の `Set-Content` や `Out-File` は使いません。
+- 「パスが長すぎて」と出たら、`C:\invoice\<日時>` のような短い場所を、利用者に確かめてから使います。
+
+## 作業フォルダ
 
 作業フォルダは、指定がなければ `output/<YYYYMMDD_HHMM>/` にします。中身は個人情報なので、Git のリポジトリの中なら、`git check-ignore` で無視されるか確かめ、されなければ利用者に伝えます。
 
 ## 1. ページに分ける
 
-```bash
-python3 <skill>/scripts/invoice.py scan <PDFまたはフォルダ>... --work output/<日時>/work
+```
+<python> '<skill>/scripts/invoice.py' scan '<PDFまたはフォルダ>'... --work 'output/<日時>/work'
 ```
 
-パスは必ず一重引用符 `'...'` で囲みます。ファイル名の中の `$` などが、シェルで実行されるのを防ぐためです。
+この形は、bash でも PowerShell でも同じです。パスは必ず一重引用符 `'...'` で囲みます。名前の中の `$` などが、シェルで実行されるのを防ぐためです。
+
+**名前に引用符（`'` `‘` `’` `‚` `‛`）や改行が入った PDF は、その名前をコマンドに書きません。** 引用符が途中で閉じて、名前の続きがコマンドとして実行されるおそれがあるからです。入っているフォルダを指定するか、利用者に名前を変えてもらいます。フォルダの名前に入っているときも、変えてもらいます。
 
 ページごとの画像の場所と、記録用の雛形 `work/records.json`（1ページ1件）ができます。
 
@@ -47,11 +73,11 @@ python3 <skill>/scripts/invoice.py scan <PDFまたはフォルダ>... --work out
 
 ## 3. 確認してもらう
 
-```bash
-python3 <skill>/scripts/invoice.py review --work output/<日時>/work
+```
+<python> '<skill>/scripts/invoice.py' review --work 'output/<日時>/work'
 ```
 
-表示された一覧と、除外したページを利用者に見せ、「要確認」を**1回にまとめて**聞きます。必ず聞くのは次の3つです。
+一覧は `work/review.md` にも保存されます。表示された一覧と、除外したページを利用者に見せ、「要確認」を**1回にまとめて**聞きます。必ず聞くのは次の3つです。
 
 - 飲食の人数（印字がないもの）
 - 顧客対応の飲食はどれか、その参加者の氏名
@@ -63,8 +89,8 @@ python3 <skill>/scripts/invoice.py review --work output/<日時>/work
 
 ## 4. 出力する
 
-```bash
-python3 <skill>/scripts/invoice.py build --work output/<日時>/work --out output/<日時>/result
+```
+<python> '<skill>/scripts/invoice.py' build --work 'output/<日時>/work' --out 'output/<日時>/result'
 ```
 
 - 申請日は今日です。変えるときは `--apply-date YYYY-MM-DD` を付けます。
