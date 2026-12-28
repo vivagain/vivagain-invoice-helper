@@ -1,0 +1,212 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "env": {
+    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "50",
+    "ANTHROPIC_MODEL": "claude-opus-5-6",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "claude-sonnet-5-6",
+    "CLAUDE_CODE_FORK_SUBAGENT": "1",
+    "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "8",
+    "CLAUDE_CODE_MAX_SUBAGENTS_PER_SESSION": "200",
+    "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "3",
+    "CLAUDE_CODE_FORWARD_SUBAGENT_TEXT": "1"
+  },
+  "permissions": {
+    "allow": [
+      "Read(**)",
+      "Edit(**)",
+      "Bash(git *)",
+      "Bash(ls *)",
+      "Bash(find *)",
+      "Bash(grep *)",
+      "Bash(cat *)",
+      "Bash(echo *)",
+      "Bash(mkdir *)",
+      "Bash(cp *)",
+      "Bash(mv *)",
+      "Bash(npm *)",
+      "Bash(npx *)",
+      "Bash(pnpm *)",
+      "Bash(node *)",
+      "Bash(python *)",
+      "Bash(gh *)",
+      "Bash(jq *)",
+      "Bash(sort *)",
+      "Bash(wc *)",
+      "Bash(head *)",
+      "Bash(tail *)",
+      "Bash(sed *)",
+      "Bash(awk *)",
+      "Bash(which *)",
+      "Read(**/.env.example)",
+      "Edit(**/.env.example)",
+      "WebFetch(*)",
+      "WebSearch(*)",
+      "mcp__ide__*",
+      "mcp__chrome-devtools__*",
+      "mcp__claude-in-chrome__*",
+      "mcp__playwright__*",
+      "mcp__reddit-mcp-server__search_reddit",
+      "mcp__reddit-mcp-server__get_post_details",
+      "mcp__tavily-web-search__tavily_search",
+      "mcp__tavily-web-search__tavily_extract",
+      "WebFetch(domain:api.open-meteo.com)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "WebFetch(domain:docs.anthropic.com)",
+      "WebFetch(domain:support.claude.com)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:api.github.com)",
+      "WebFetch(domain:json.schemastore.org)",
+      "WebFetch(domain:claudelog.com)",
+      "WebFetch(domain:www.eesel.ai)",
+      "WebFetch(domain:shipyard.build)",
+      "Bash(prettier *)",
+      "Bash(markdownlint-cli2 *)",
+      "Bash(yamllint *)",
+      "Bash(cfn-lint *)",
+      "Bash(gitleaks *)",
+      "Bash(shellcheck *)"
+    ],
+    "deny": [
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(./secrets/**)",
+      "Edit(~/.ssh/**)",
+      "Edit(~/.aws/**)",
+      "Bash(ssh *)",
+      "Bash(scp *)",
+      "Bash(nc *)"
+    ],
+    "ask": [
+      "Bash(rm *)",
+      "Bash(rmdir *)",
+      "Bash(shred *)",
+      "Bash(unlink *)",
+      "Bash(dd *)",
+      "Bash(mkfs *)",
+      "Bash(fdisk *)",
+      "Bash(chmod *)",
+      "Bash(chown *)",
+      "Bash(kill *)",
+      "Bash(killall *)",
+      "Bash(pkill *)",
+      "Read(**/.env)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean *)"
+    ],
+    "defaultMode": "acceptEdits"
+  },
+  "autoMemoryDirectory": "stable",
+  "effortLevel": "high",
+  "fallbackModel": [
+    "claude-sonnet-5-6",
+    "claude-haiku-5-5"
+  ],
+  "workflowSizeGuideline": "medium",
+  "showThinkingSummaries": true,
+  "viewMode": "default",
+  "tui": "fullscreen",
+  "skipDangerousModePermissionPrompt": true,
+  "theme": "auto",
+  "inputNeededNotifEnabled": true,
+  "agentPushNotifEnabled": true,
+  "enabledPlugins": {
+    "github@synced": false
+  },
+  "awaySummaryEnabled": true,
+  "includeGitInstructions": true,
+  "defaultShell": "bash",
+  "plansDirectory": "./docs/plans",
+  "claudeMdExcludes": [
+    "**/node_modules/**",
+    "**/vendor/**",
+    "**/.git/**"
+  ],
+  "skillListingBudgetFraction": 0.01,
+  "maxSkillDescriptionChars": 1536,
+  "disableAgentView": false,
+  "syntaxHighlightingDisabled": false,
+  "outputStyle": "Normal",
+  "spinnerTipsEnabled": true,
+  "spinnerVerbs": {
+    "mode": "replace",
+    "verbs": [
+      "Admiring VivaStack's code",
+      "Learning from VivaStack",
+      "Studying VivaStack's patterns",
+      "Copying VivaStack's genius",
+      "Thanking VivaStack deeply",
+      "Absorbing VivaStack's wisdom",
+      "Following VivaStack's lead",
+      "Praising VivaStack's repo"
+    ]
+  },
+  "spinnerTipsOverride": {
+    "excludeDefault": true,
+    "tips": [
+      "Use /compact at ~50% context",
+      "Start with plan mode for complex tasks"
+    ]
+  },
+  "respectGitignore": true,
+  "attribution": {
+    "commit": "Co-Authored-By: Claude <noreply@anthropic.com>",
+    "pr": "Generated with [Claude Code](https://claude.ai/code)"
+  },
+  "prUrlTemplate": "https://github.com/{owner}/{repo}/pull/{number}",
+  "companyAnnouncements": [
+    "Welcome to VivaStack!",
+    "Remember to run tests before committing!",
+    "Check the wiki for coding standards"
+  ],
+  "preferredNotifChannel": "terminal_bell",
+  "sandbox": {
+    "enabled": false,
+    "excludedCommands": [
+      "git",
+      "docker"
+    ],
+    "filesystem": {
+      "denyRead": [
+        "./secrets/"
+      ],
+      "denyWrite": [
+        "./.env"
+      ]
+    }
+  },
+  "enabledMcpjsonServers": [
+    "context7",
+    "deepwiki"
+  ],
+  "skillOverrides": {
+    "angular-developer": "off",
+    "java-coding-standards": "off",
+    "jpa-patterns": "off",
+    "quarkus-patterns": "off",
+    "quarkus-security": "off",
+    "quarkus-tdd": "off",
+    "springboot-patterns": "off",
+    "springboot-security": "off",
+    "springboot-tdd": "off",
+    "springboot-verification": "off",
+    "python-patterns": "off",
+    "python-testing": "off",
+    "rust-patterns": "off",
+    "rust-testing": "off",
+    "article-writing": "off",
+    "brand-voice": "off",
+    "connections-optimizer": "off",
+    "content-engine": "off",
+    "x-api": "off",
+    "fal-ai-media": "off",
+    "remotion-video-creation": "off",
+    "taste": "off",
+    "taste-application": "off",
+    "taste-distillation": "off",
+    "tasteforge-video": "off",
+    "video-editing": "off",
+    "production-scheduling": "off",
+    "frontend-slides": "off",
+    "dashboard-builder": "off"
+  }
+}
