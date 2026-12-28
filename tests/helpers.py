@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SKILL = ROOT / "plugins/invoice-helper/skills/invoice-helper"
+SKILL = ROOT / "plugins/vivagain/skills/invoice-helper"
 sys.path.insert(0, str(SKILL / "scripts"))
 
 FAKE_JPEG = b"\xff\xd8\xff\xe0fake-jpeg-%d\xff\xd9"

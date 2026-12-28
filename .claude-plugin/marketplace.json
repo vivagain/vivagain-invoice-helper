@@ -1,11 +1,11 @@
 {
-  "name": "invoice-helper",
+  "name": "vivagain",
   "description": "領収書整理のプラグイン",
   "owner": { "name": "VivaStack" },
   "plugins": [
     {
-      "name": "invoice-helper",
-      "source": "./plugins/invoice-helper",
+      "name": "vivagain",
+      "source": "./plugins/vivagain",
       "description": "領収書のスキャンPDFから、経費精算Excel、MoneyForward用CSV、分割PDFを作る"
     }
   ]
