@@ -15,6 +15,7 @@ MIN_ESTIMATED_HEADCOUNT = 2
 ASSET_CHECK_YEN = 100_000
 MAX_FILENAME_BYTES = 240
 MAX_ACCOUNT_CHARS = 20
+MAX_NUMBER = 999_999_999  # 金額と人数の上限。読み取りの間違いを止めるため
 UNDECIDED = "未定"
 FORMULA_STARTS = tuple("=+-@＝＋－＠")
 
@@ -55,11 +56,14 @@ class Result:
 
 
 def _text(value):
-    return " ".join(str(value).split()) if value is not None else ""
+    """空白をまとめ、ほかの制御文字を除く。先頭に残ると、数式と見なされる記号の検査をすり抜けるため。"""
+    if value is None:
+        return ""
+    return " ".join("".join(c for c in str(value) if c.isspace() or unicodedata.category(c) != "Cc").split())
 
 
 def _positive_int(value):
-    return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else None
+    return value if type(value) is int and 0 < value <= MAX_NUMBER else None
 
 
 def _pages(value):
@@ -170,14 +174,14 @@ def _record_blockers(rec, e):
     if e.date is None:
         yield "日付がないか、YYYY-MM-DD の形ではありません"
     if e.amount is None:
-        yield "金額がないか、正の整数ではありません"
+        yield f"金額がないか、1から{MAX_NUMBER:,}までの整数ではありません"
     if not file_payee(e.payee):
         yield "支払先がありません"
     if kind not in KINDS:
         yield f"種類（kind）は {' / '.join(KINDS)} のどれかにしてください"
     if kind == MEAL:
         if e.headcount is None and rec.get("headcount") is not None:
-            yield "人数が正の整数ではありません"
+            yield f"人数が1から{MAX_NUMBER:,}までの整数ではありません"
         if not isinstance(rec.get("client"), bool):
             yield "顧客対応かどうかを確認してください"
         if e.headcount == 1 and not override:
