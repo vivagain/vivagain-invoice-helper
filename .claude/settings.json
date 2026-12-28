@@ -208,5 +208,9 @@
     "production-scheduling": "off",
     "frontend-slides": "off",
     "dashboard-builder": "off"
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "f=$(ls -d \"${CLAUDE_CONFIG_DIR:-$HOME/.claude}\"/plugins/cache/vivastack/vivastack/*/statusline/index.js 2>/dev/null | sort -V | tail -n 1); if [ -n \"$f\" ]; then node \"$f\"; fi"
   }
 }
