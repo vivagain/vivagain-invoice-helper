@@ -10,24 +10,39 @@
 
 ## インストール
 
-`<場所>` は、このリポジトリのフォルダの絶対パスです。GitHubに置いた場合は、Claude CodeとCodexでは `owner/repo`、agyでは `https://github.com/<owner>/<repo>/tree/main/plugins/invoice-helper` も使えます。
+### Claude Code
 
 ```bash
-# Claude Code
-claude plugin marketplace add <場所>
-claude plugin install invoice-helper@invoice-helper
-
-# Codex
-codex plugin marketplace add <場所>
-codex plugin add invoice-helper@invoice-helper
-
-# agy(plugins/invoice-helper まで指定する)
-agy plugin install <場所>/plugins/invoice-helper
+claude plugin marketplace add vivagain/vivagain-invoice-helper
+claude plugin install vivagain@vivagain
 ```
+
+### Codex
+
+```bash
+codex plugin marketplace add vivagain/vivagain-invoice-helper
+codex plugin add vivagain@vivagain
+```
+
+### agy(Antigravity)
+
+URLは `plugins/vivagain` まで指定してください。
+
+```bash
+agy plugin install https://github.com/vivagain/vivagain-invoice-helper/tree/main/plugins/vivagain
+```
+
+インストールしたら、エージェントを起動し直してください。
 
 ## 使い方
 
-エージェントを起動し、「`receipts/` の領収書を整理して」のように頼みます。直接呼ぶときは、Claude Codeでは `/invoice-helper:invoice-helper`、Codexでは `$invoice-helper:invoice-helper` です。
+| エージェント | 呼び出し方 |
+|---|---|
+| Claude Code | `/vivagain:invoice-helper` |
+| Codex | `$vivagain:invoice-helper` |
+| agy | 「invoice-helperで、領収書を整理して」と頼む |
+
+続けて、PDFかフォルダの場所を伝えます。例: `/vivagain:invoice-helper receipts/`。Claude CodeとCodexでも、「`receipts/` の領収書を整理して」のように頼むだけで使えます。
 
 読み取りのあと、飲食の人数、顧客対応の有無、読みにくい箇所を聞かれます。答えると `output/<日時>/result/` に出力されます。
 
@@ -47,6 +62,6 @@ agy plugin install <場所>/plugins/invoice-helper
 python3 -m unittest discover -s tests
 ```
 
-スキルの本体は `plugins/invoice-helper/skills/invoice-helper/` の1か所です。版を上げるときは、`.claude-plugin`、`.codex-plugin`、`.antigravity-plugin` の3つの `plugin.json` をそろえてください。
+スキルの本体は `plugins/vivagain/skills/invoice-helper/` の1か所です。版を上げるときは、`.claude-plugin`、`.codex-plugin`、`.antigravity-plugin` の3つの `plugin.json` をそろえてください。
 
 PDFの処理には、同梱の [pypdf](https://github.com/py-pdf/pypdf) 7.4.2(BSD-3-Clause)を使っています。

@@ -1,10 +1,10 @@
 {
-  "name": "invoice-helper",
-  "interface": { "displayName": "invoice-helper" },
+  "name": "vivagain",
+  "interface": { "displayName": "Viva Gain" },
   "plugins": [
     {
-      "name": "invoice-helper",
-      "source": { "source": "local", "path": "./plugins/invoice-helper" },
+      "name": "vivagain",
+      "source": { "source": "local", "path": "./plugins/vivagain" },
       "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
       "category": "Productivity"
     }

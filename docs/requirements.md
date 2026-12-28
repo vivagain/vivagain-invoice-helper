@@ -115,7 +115,7 @@
 
 ## 8. 配布
 
-- プラグイン、スキル、マーケットプレイスの名前は、どれも `invoice-helper`。
+- プラグインとマーケットプレイスの名前は `vivagain`、スキルの名前は `invoice-helper`。Claude Codeでは `/vivagain:invoice-helper` で呼ぶ。
 - 1つのリポジトリを、Claude Code、Codex、agy(Antigravity)のプラグインとして使えるようにする。
 - スキルの本体は1つにし、CLIごとの設定ファイルだけを分ける。
 - Python 3.11以上があれば動き、追加のインストールは不要。
