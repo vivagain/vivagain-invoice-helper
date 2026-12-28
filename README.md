@@ -65,7 +65,9 @@ agy plugin install https://github.com/vivagain/vivagain-invoice-helper/tree/main
 
 続けて、PDFかフォルダの場所を伝えます。例: `/vivagain:invoice-helper receipts/`。Claude CodeとCodexでも、「`receipts/` の領収書を整理して」のように頼むだけで使えます。
 
-読み取りのあと、飲食の人数、顧客対応の有無、読みにくい箇所を聞かれます。答えると `output/<日時>/result/` に出力されます。
+読み取りのあと、顧客対応の有無と、読みにくい箇所を聞かれます。答えると `output/<日時>/result/` に出力されます。
+
+飲食の人数が領収書にないときは、1人5,000円、最小2名で推定し、一覧に「（推定）」と付けます。実際と違うときは、出力の前に伝えてください。参加者の氏名は、不明なら空欄でかまいません。
 
 出力後に、人が行うこと:
 

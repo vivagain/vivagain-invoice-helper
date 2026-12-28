@@ -38,13 +38,38 @@ class Account(unittest.TestCase):
         self.assertEqual(self.acct(meal(account="福利厚生費")), "福利厚生費")
 
 
+class Headcount(unittest.TestCase):
+    def test_estimated_at_5000_yen_per_head_rounded_up_with_minimum_two(self):
+        for amount, want in {1: 2, 5000: 2, 10000: 2, 10001: 3, 15000: 3, 15001: 4, 100000: 20}.items():
+            with self.subTest(amount=amount):
+                r = ev([meal(amount=amount, headcount=None)])
+                self.assertEqual(r.entries[0].headcount, want)
+                self.assertTrue(r.entries[0].headcount_estimated)
+                self.assertEqual(r.entries[0].account, "会議費")
+                self.assertFalse(r.blockers)
+
+    def test_given_headcount_is_kept(self):
+        e = ev([meal(amount=30000, headcount=3)]).entries[0]
+        self.assertEqual((e.headcount, e.headcount_estimated), (3, False))
+
+    def test_estimate_is_used_in_summary(self):
+        self.assertEqual(ev([meal(amount=12000, headcount=None, client=True)]).entries[0].summary,
+                         "見本食堂 中央店 飲食代（顧客対応・3名）")
+
+    def test_not_estimated_for_other_kinds_or_without_amount(self):
+        for rec in (goods(), meal(amount=None, headcount=None)):
+            e = ev([rec]).entries[0]
+            self.assertEqual((e.headcount, e.headcount_estimated), (None, False))
+
+
 class Blockers(unittest.TestCase):
     def assertBlocks(self, rec, text):
         r = ev([rec])
         self.assertTrue(any(text in b for b in r.blockers), r.blockers)
 
     def test_missing_values(self):
-        self.assertBlocks(meal(headcount=None), "人数")
+        for bad in ("3", 0, -1, True, 2.5):
+            self.assertBlocks(meal(headcount=bad), "人数")
         self.assertBlocks(meal(client=None), "顧客対応")
         self.assertBlocks(meal(date=None), "日付")
         self.assertBlocks(meal(date="2026-13-01"), "日付")
@@ -95,11 +120,14 @@ class Blockers(unittest.TestCase):
 
 
 class Warnings(unittest.TestCase):
-    def test_duplicate_future_and_attendees(self):
+    def test_duplicate_and_future(self):
         w = "\n".join(ev([meal(), meal(pages=[2]), meal(pages=[3], date="2027-01-05", client=True)]).warnings)
         self.assertIn("重複", w)
         self.assertIn("未来", w)
-        self.assertIn("参加者", w)
+
+    def test_blank_attendees_are_accepted(self):
+        r = ev([meal(client=True, attendees=None)])
+        self.assertEqual((r.blockers, r.warnings), ((), ()))
 
     def test_shared_page(self):
         self.assertIn("同じページ", "\n".join(ev([meal(), meal(amount=1)]).warnings))
